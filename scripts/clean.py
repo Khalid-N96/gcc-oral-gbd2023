@@ -15,6 +15,6 @@ d.to_csv('02_clean/D3_population_clean.csv',index=False)
 print('D3_population', d.shape)
 d1=pd.read_csv('02_clean/D1_trends_allyears_clean.csv')
 q=d1[(d1.measure=='Prevalence')&(d1.metric=='Rate')&(d1.age=='Age-standardized')&(d1.sex=='Both')&(d1.cause=='Oral disorders')]
-t=q.pivot_table(index='location',columns='year',values='val')[[1990,2019,2021]]
-t['chg_1990_2021_%']=(t[2021]/t[1990]-1)*100
-print(t.round(1).sort_values(2021,ascending=False))
+t=q.pivot_table(index='location',columns='year',values='val')[[1990,2019,2023]]
+t['chg_1990_2023_%']=(t[2023]/t[1990]-1)*100
+print(t.round(1).sort_values(2023,ascending=False))

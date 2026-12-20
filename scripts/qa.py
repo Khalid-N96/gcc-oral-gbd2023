@@ -3,7 +3,7 @@ d1=pd.read_csv('01_raw/D1_trends_allyears.csv'); d2=pd.read_csv('01_raw/D2_agesp
 print('D1 combos measure x metric x age:'); print(d1.groupby(['measure_name','metric_name','age_name']).size())
 # Q1 years
 g=d1.groupby(['measure_name','metric_name','cause_name','location_name','age_name','sex_name']).year.nunique()
-print('Q1 D1 combos with !=32 yrs:', (g!=32).sum())
+print('Q1 D1 combos with !=34 yrs:', (g!=34).sum())
 # missing combos
 print('D1 cause x measure counts:'); print(d1.groupby(['cause_name','measure_name']).size().unstack())
 # Q3 sex sum (Number, All ages)

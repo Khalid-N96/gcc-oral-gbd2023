@@ -6,7 +6,7 @@ Run after analysis.py, analysis2.py, analysis3.py and segmented_regression.R.
 """
 import pandas as pd
 
-WB = "04_outputs/GCC_oral_GBD2021_results.xlsx"
+WB = "04_outputs/GCC_oral_GBD2023_results.xlsx"
 A = pd.read_csv("04_outputs/T_AAPC_fullperiod.csv")
 S = pd.read_csv("04_outputs/T_APC_segments.csv")
 A["AAPC_CI"] = A.apply(lambda r: f"{r.AAPC:.2f} ({r.AAPC_lo:.2f} to {r.AAPC_hi:.2f})", axis=1)

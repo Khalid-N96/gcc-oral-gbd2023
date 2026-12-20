@@ -1,6 +1,6 @@
 """Task 4 part 2: standard weights, Das Gupta decomposition, GCC pooled ASR, GOHAP.
-Inputs: 02_clean D1, D2, D3. Pooled rates use the published GBD 2021 world population age
-standard; the weights are checked by reproducing GBD's own age-standardised rates.
+Inputs: 02_clean D1, D2, D3. Pooled rates use the GBD world population age standard published
+with GBD 2021, which reproduces GBD 2023's own rates; the weights are checked by reproducing GBD's own age-standardised rates.
 """
 import numpy as np, pandas as pd
 import matplotlib
@@ -15,14 +15,14 @@ GCC = ["Saudi Arabia", "United Arab Emirates", "Kuwait", "Qatar", "Oman", "Bahra
 CAUSES = ["Oral disorders", "Caries of deciduous teeth", "Caries of permanent teeth",
           "Periodontal diseases", "Edentulism", "Other oral disorders"]
 AGES = ["<5 years"] + [f"{a}-{a+4} years" for a in range(5, 95, 5)] + ["95+ years"]
-YEARS = [1990, 2019, 2021]
+YEARS = [1990, 2019, 2023]
 
 pop = d3[d3.age.isin(AGES)].pivot_table(index=["location", "year"], columns="age", values="val")[AGES]
 cnt = d2.pivot_table(index=["measure", "cause", "location", "year"], columns="age", values="val")[AGES]
 asr = d1[(d1.sex == "Both") & (d1.metric == "Rate") & (d1.age == "Age-standardized")] \
     .set_index(["measure", "cause", "location", "year"]).val
 
-# ---------- 1. GBD 2021 world population age standard (published, percent) ----------
+# ---------- 1. GBD world population age standard (published with GBD 2021, percent) ----------
 # Under-5 is the sum of the six GBD under-5 groups (early neonatal ... 2-4 years).
 U5 = [0.039623, 0.117777, 0.864776, 1.01009, 2.01613, 5.9934]
 STD = [sum(U5), 9.65824, 8.99361, 8.28913, 7.80122, 7.59144, 7.32171, 6.82805, 6.14735, 5.51133,
@@ -50,16 +50,16 @@ for m in ["Prevalence", "YLDs"]:
                              crude_rate=N.sum() / P.sum() * 1e5, ASR_pooled=(N / P * 1e5) @ w))
 gcc = pd.DataFrame(rows)
 gw = gcc.pivot_table(index=["measure", "cause"], columns="year", values="ASR_pooled")
-gw["pct_1990_2021"] = 100 * (gw[2021] / gw[1990] - 1)
-gw["pct_2019_2021"] = 100 * (gw[2021] / gw[2019] - 1)
+gw["pct_1990_2023"] = 100 * (gw[2023] / gw[1990] - 1)
+gw["pct_2019_2023"] = 100 * (gw[2023] / gw[2019] - 1)
 glob = asr.xs("Global", level="location").unstack("year")[YEARS]
-gw = gw.join(glob.rename(columns={1990: "Global_1990", 2019: "Global_2019", 2021: "Global_2021"}))
-gw["Global_pct_2019_2021"] = 100 * (gw.Global_2021 / gw.Global_2019 - 1)
-# GOHAP: 10% relative reduction 2019->2030; linear path implies -1.82% by 2021
-gw["GOHAP_required_by_2021_pct"] = -10 * 2 / 11
+gw = gw.join(glob.rename(columns={1990: "Global_1990", 2019: "Global_2019", 2023: "Global_2023"}))
+gw["Global_pct_2019_2023"] = 100 * (gw.Global_2023 / gw.Global_2019 - 1)
+# GOHAP: 10% relative reduction 2019->2030; linear path implies -3.64% by 2023
+gw["GOHAP_required_by_2023_pct"] = -10 * 4 / 11
 print(gw.round(2).to_string())
 
-# ---------- 3. Das Gupta decomposition (cases 1990 -> 2021) ----------
+# ---------- 3. Das Gupta decomposition (cases 1990 -> 2023) ----------
 def das_gupta(P1, A1, R1, P2, A2, R2):
     eP = (P2 - P1) * ((A1 @ R1 + A2 @ R2) / 3 + (A1 @ R2 + A2 @ R1) / 6)
     eA = ((A2 - A1) * ((P1 * R1 + P2 * R2) / 3 + (P1 * R2 + P2 * R1) / 6)).sum()
@@ -72,15 +72,15 @@ for m in ["Prevalence", "YLDs"]:
         for l in GCC + ["GCC (pooled)"]:
             locs = GCC if l == "GCC (pooled)" else [l]
             parts = {}
-            for yr in [1990, 2021]:
+            for yr in [1990, 2023]:
                 N = sum(cnt.loc[(m, c, x, yr)].values for x in locs)
                 Pa = sum(pop.loc[(x, yr)].values for x in locs)
                 parts[yr] = (Pa.sum(), Pa / Pa.sum(), np.divide(N, Pa))
-            (P1, A1, R1), (P2, A2, R2) = parts[1990], parts[2021]
+            (P1, A1, R1), (P2, A2, R2) = parts[1990], parts[2023]
             eP, eA, eR = das_gupta(P1, A1, R1, P2, A2, R2)
             tot = P2 * (A2 @ R2) - P1 * (A1 @ R1)
             assert abs((eP + eA + eR) - tot) < 1e-6 * max(1, abs(tot))
-            dec.append(dict(measure=m, cause=c, location=l, cases_1990=P1 * (A1 @ R1), cases_2021=P2 * (A2 @ R2),
+            dec.append(dict(measure=m, cause=c, location=l, cases_1990=P1 * (A1 @ R1), cases_2023=P2 * (A2 @ R2),
                             total_change=tot, population_growth=eP, ageing=eA, epidemiological_change=eR,
                             pct_population=100 * eP / tot, pct_ageing=100 * eA / tot, pct_epidemiological=100 * eR / tot))
 dec = pd.DataFrame(dec)
@@ -90,8 +90,8 @@ print(dec[(dec.measure == "Prevalence")][["cause", "location", "total_change", "
 W.to_csv(OUT + "S5_standard_weights.csv")
 val.to_csv(OUT + "S6_weight_validation.csv", index=False)
 gw.reset_index().to_csv(OUT + "T4_GCC_pooled_GOHAP.csv", index=False)
-dec.to_csv(OUT + "T5_decomposition_1990_2021.csv", index=False)
-with pd.ExcelWriter(OUT + "GCC_oral_GBD2021_results.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as xw:
+dec.to_csv(OUT + "T5_decomposition_1990_2023.csv", index=False)
+with pd.ExcelWriter(OUT + "GCC_oral_GBD2023_results.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as xw:
     gw.reset_index().to_excel(xw, sheet_name="T4_GCC_pooled_GOHAP", index=False)
     dec.to_excel(xw, sheet_name="T5_Decomposition", index=False)
     W.reset_index().to_excel(xw, sheet_name="S5_Std_weights", index=False)
@@ -118,6 +118,6 @@ for ax, c in zip(axs.flat, CAUSES):
     ax.set_xlabel("Change in prevalent cases (thousands)", fontsize=8)
 h, l = axs[0, 0].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=4, frameon=False)
-fig.suptitle("Decomposition of change in prevalent cases, 1990–2021", x=0.01, ha="left", fontsize=11)
+fig.suptitle("Decomposition of change in prevalent cases, 1990–2023", x=0.01, ha="left", fontsize=11)
 fig.tight_layout(rect=(0, 0.06, 1, 0.96)); fig.savefig(OUT + "Fig5_decomposition.png"); plt.close(fig)
 print("saved")

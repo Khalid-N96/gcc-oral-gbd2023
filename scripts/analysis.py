@@ -1,4 +1,4 @@
-"""Task 4 analysis: GBD 2021 oral conditions in GCC countries.
+"""Task 4 analysis: GBD 2023 oral conditions in GCC countries.
 Inputs: 02_clean/D1, D2, D4. Outputs: 04_outputs/*.csv, *.xlsx, figures.
 Trend breakpoints (APC/AAPC) are fitted separately in R: see segmented_regression.R.
 """
@@ -46,44 +46,44 @@ for meas in MEAS:
                 a = asr.set_index("year")
                 e = eapc(asr.year, asr.val)
                 r = dict(measure=meas, cause=cause, location=loc, sex=sex,
-                         count_1990=cnt.loc[1990, "val"], count_2021=cnt.loc[2021, "val"],
-                         count_2021_UI=fmt(cnt.loc[2021, "val"], cnt.loc[2021, "lower"], cnt.loc[2021, "upper"], 0),
-                         count_pct_change=100 * (cnt.loc[2021, "val"] / cnt.loc[1990, "val"] - 1),
+                         count_1990=cnt.loc[1990, "val"], count_2023=cnt.loc[2023, "val"],
+                         count_2023_UI=fmt(cnt.loc[2023, "val"], cnt.loc[2023, "lower"], cnt.loc[2023, "upper"], 0),
+                         count_pct_change=100 * (cnt.loc[2023, "val"] / cnt.loc[1990, "val"] - 1),
                          asr_1990=a.loc[1990, "val"], asr_1990_UI=fmt(a.loc[1990, "val"], a.loc[1990, "lower"], a.loc[1990, "upper"]),
-                         asr_2019=a.loc[2019, "val"], asr_2021=a.loc[2021, "val"],
-                         asr_2021_UI=fmt(a.loc[2021, "val"], a.loc[2021, "lower"], a.loc[2021, "upper"]),
-                         asr_pct_change=100 * (a.loc[2021, "val"] / a.loc[1990, "val"] - 1),
+                         asr_2019=a.loc[2019, "val"], asr_2023=a.loc[2023, "val"],
+                         asr_2023_UI=fmt(a.loc[2023, "val"], a.loc[2023, "lower"], a.loc[2023, "upper"]),
+                         asr_pct_change=100 * (a.loc[2023, "val"] / a.loc[1990, "val"] - 1),
                          EAPC=e[0], EAPC_lo=e[1], EAPC_hi=e[2], EAPC_p=e[3],
                          EAPC_CI=f"{e[0]:.2f} ({e[1]:.2f} to {e[2]:.2f})")
                 r["trend"] = "increasing" if e[1] > 0 else ("decreasing" if e[2] < 0 else "stable")
                 rows.append(r)
 res = pd.DataFrame(rows)
 
-# ---------- Sex ratio 2021 ----------
-sexr = (res[res.sex != "Both"].pivot_table(index=["measure", "cause", "location"], columns="sex", values="asr_2021")
+# ---------- Sex ratio 2023 ----------
+sexr = (res[res.sex != "Both"].pivot_table(index=["measure", "cause", "location"], columns="sex", values="asr_2023")
         .assign(MF_ratio=lambda t: t.Male / t.Female).reset_index())
 
 # ---------- Global rank (D4) ----------
-rk = d4[(d4.year == 2021)].copy()
+rk = d4[(d4.year == 2023)].copy()
 rk["rank_of_204"] = rk.groupby(["measure", "cause"]).val.rank(ascending=False, method="min").astype(int)
 rank = rk[rk.location.isin(GCC)][["measure", "cause", "location", "val", "rank_of_204"]]
 
-# ---------- Age distribution 2021 (D2, GCC pooled counts) ----------
+# ---------- Age distribution 2023 (D2, GCC pooled counts) ----------
 AGE_ORDER = ["<5 years"] + [f"{a}-{a+4} years" for a in range(5, 95, 5)] + ["95+ years"]
-ag = (d2[(d2.year == 2021) & (d2.measure == "Prevalence")]
+ag = (d2[(d2.year == 2023) & (d2.measure == "Prevalence")]
       .groupby(["cause", "age"]).val.sum().unstack("cause").reindex(AGE_ORDER))
 
 # ---------- Save ----------
 res.to_csv(OUT + "T_levels_trends.csv", index=False)
-with pd.ExcelWriter(OUT + "GCC_oral_GBD2021_results.xlsx") as xw:
+with pd.ExcelWriter(OUT + "GCC_oral_GBD2023_results.xlsx") as xw:
     t1 = res[(res.sex == "Both") & (res.measure == "Prevalence")][
-        ["cause", "location", "count_2021_UI", "count_pct_change", "asr_1990_UI", "asr_2021_UI", "asr_pct_change", "EAPC_CI", "trend"]]
+        ["cause", "location", "count_2023_UI", "count_pct_change", "asr_1990_UI", "asr_2023_UI", "asr_pct_change", "EAPC_CI", "trend"]]
     t1.to_excel(xw, "T1_Prevalence", index=False)
     res[(res.sex == "Both") & (res.measure == "Incidence")][t1.columns].to_excel(xw, "T2_Incidence", index=False)
     res[(res.sex == "Both") & (res.measure == "YLDs")][t1.columns].to_excel(xw, "T3_YLDs", index=False)
-    sexr.to_excel(xw, "S2_Sex_ratio_2021", index=False)
-    rank.to_excel(xw, "S3_Global_rank_2021", index=False)
-    ag.reset_index().to_excel(xw, "S4_Age_dist_cases_2021", index=False)
+    sexr.to_excel(xw, "S2_Sex_ratio_2023", index=False)
+    rank.to_excel(xw, "S3_Global_rank_2023", index=False)
+    ag.reset_index().to_excel(xw, "S4_Age_dist_cases_2023", index=False)
     res.to_excel(xw, "All_results", index=False)
 
 # ---------- Figures ----------
@@ -99,7 +99,7 @@ def trend_panel(ax, meas, cause, legend=False):
         ls = "--" if loc in ["Global", "North Africa and Middle East"] else "-"
         ax.plot(s.year, s.val, ls, color=COL[loc], lw=2 if loc in GCC else 1.6, label=loc)
     ax.set_title(cause, fontsize=9.5, loc="left")
-    ax.set_xlim(1990, 2021)
+    ax.set_xlim(1990, 2023)
 
 MK = dict(zip(GCC, ["o", "s", "^", "D", "v", "P"]))
 fig, ax = plt.subplots(figsize=(5.4, 3.6))
@@ -110,7 +110,7 @@ for loc in LOCS:
         ax.plot(s.year, s.val, "-", color=COL[loc], lw=1.8, marker=MK[loc], markevery=5, ms=4, label=loc)
     else:
         ax.plot(s.year, s.val, "--", color=COL[loc], lw=1.5, label=loc)
-ax.grid(False); ax.set_xlim(1989.5, 2021.5); ax.margins(y=0.04)
+ax.grid(False); ax.set_xlim(1989.5, 2023.5); ax.margins(y=0.04)
 ax.set_ylabel("Age-standardised prevalence\nper 100 000", fontsize=9); ax.set_xlabel("Year", fontsize=9)
 ax.tick_params(labelsize=7)
 ax.set_title("Prevalence stayed above the global level in all six GCC countries", loc="left", fontsize=9)
@@ -123,7 +123,7 @@ for ax, c in zip(axs.flat, CAUSES):
 axs[0, 0].set_ylabel("ASPR per 100 000"); axs[1, 0].set_ylabel("ASPR per 100 000")
 h, l = axs[0, 0].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=4, frameon=False, fontsize=8)
-fig.suptitle("Age-standardised prevalence by oral condition, GCC countries, 1990–2021", x=0.01, ha="left", fontsize=11)
+fig.suptitle("Age-standardised prevalence by oral condition, GCC countries, 1990–2023", x=0.01, ha="left", fontsize=11)
 fig.tight_layout(rect=(0, 0.07, 1, 0.97)); fig.savefig(OUT + "Fig2_ASPR_trends_by_condition.png"); plt.close(fig)
 
 # EAPC dot-and-CI plot (prevalence, Both)
@@ -139,10 +139,10 @@ for ax, c in zip(axs, CAUSES):
     ax.set_title(c, fontsize=8.5, loc="left"); ax.set_yticks(yy); ax.set_yticklabels(s.index, fontsize=8)
     ax.set_xlabel("EAPC (%)", fontsize=8)
     ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3))
-fig.suptitle("EAPC of age-standardised prevalence, 1990–2021 (95% CI)", x=0.01, ha="left", fontsize=10.5)
+fig.suptitle("EAPC of age-standardised prevalence, 1990–2023 (95% CI)", x=0.01, ha="left", fontsize=10.5)
 fig.tight_layout(rect=(0, 0, 1, 0.93)); fig.savefig(OUT + "Fig3_EAPC_prevalence.png"); plt.close(fig)
 
-# Age distribution of prevalent cases 2021, GCC pooled, small multiples (one hue)
+# Age distribution of prevalent cases 2023, GCC pooled, small multiples (one hue)
 fig, axs = plt.subplots(2, 3, figsize=(10, 5.6), dpi=300, sharex=True)
 for ax, c in zip(axs.flat, CAUSES):
     v = ag[c] / 1e3
@@ -150,6 +150,6 @@ for ax, c in zip(axs.flat, CAUSES):
     ax.set_title(c, fontsize=9, loc="left")
     ax.set_xticks(range(0, len(v), 2)); ax.set_xticklabels([AGE_ORDER[i].replace(" years", "") for i in range(0, len(v), 2)], rotation=60, fontsize=7)
 axs[0, 0].set_ylabel("Prevalent cases (thousands)"); axs[1, 0].set_ylabel("Prevalent cases (thousands)")
-fig.suptitle("Prevalent cases by age group, six GCC countries combined, 2021", x=0.01, ha="left", fontsize=11)
-fig.tight_layout(rect=(0, 0, 1, 0.95)); fig.savefig(OUT + "Fig4_age_distribution_2021.png"); plt.close(fig)
+fig.suptitle("Prevalent cases by age group, six GCC countries combined, 2023", x=0.01, ha="left", fontsize=11)
+fig.tight_layout(rect=(0, 0, 1, 0.95)); fig.savefig(OUT + "Fig4_age_distribution_2023.png"); plt.close(fig)
 print("done", res.shape)
