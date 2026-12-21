@@ -35,7 +35,7 @@ python scripts/build_workbook.py
 
 ## Data to download
 
-Source: Global Burden of Disease Collaborative Network. Global Burden of Disease Study 2023 (GBD 2023) Results. Seattle, United States: Institute for Health Metrics and Evaluation (IHME), 2025. Use the GBD Results Tool (https://vizhub.healthdata.org/gbd-results/; free registration), which serves GBD 2023. The paper's extracts were downloaded on 14 December 2026. Save each download in `01_raw/` under the name below.
+Source: Global Burden of Disease Collaborative Network. Global Burden of Disease Study 2023 (GBD 2023) Results. Seattle, United States: Institute for Health Metrics and Evaluation (IHME), 2024. Use the GBD Results Tool (https://vizhub.healthdata.org/gbd-results/; free registration), which serves GBD 2023. The paper's extracts were downloaded on 14 December 2026. Save each download in `01_raw/` under the name below.
 
 Causes, for D1, D2 and D4: Oral disorders; Caries of deciduous teeth; Caries of permanent teeth; Periodontal diseases; Edentulism; Other oral disorders.
 GCC locations: Saudi Arabia, United Arab Emirates, Kuwait, Qatar, Oman, Bahrain.
