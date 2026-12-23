@@ -57,6 +57,19 @@ gw = gw.join(glob.rename(columns={1990: "Global_1990", 2019: "Global_2019", 2023
 gw["Global_pct_2019_2023"] = 100 * (gw.Global_2023 / gw.Global_2019 - 1)
 # GOHAP: 10% relative reduction 2019->2030; linear path implies -3.64% by 2023
 gw["GOHAP_required_by_2023_pct"] = -10 * 4 / 11
+# Pooled GCC without Saudi Arabia (reported in Abstract, Results and Conclusions)
+GCC5 = [l for l in GCC if l != "Saudi Arabia"]
+rows5 = []
+for m in ["Prevalence", "YLDs"]:
+    for c in CAUSES:
+        for yr in YEARS:
+            N = sum(cnt.loc[(m, c, l, yr)].values for l in GCC5)
+            P = sum(pop.loc[(l, yr)].values for l in GCC5)
+            rows5.append(dict(measure=m, cause=c, year=yr, ASR_pooled=(N / P * 1e5) @ w))
+g5 = pd.DataFrame(rows5).pivot_table(index=["measure", "cause"], columns="year", values="ASR_pooled")
+gw["exSaudi_2019"] = g5[2019]
+gw["exSaudi_2023"] = g5[2023]
+gw["exSaudi_pct_2019_2023"] = 100 * (g5[2023] / g5[2019] - 1)
 print(gw.round(2).to_string())
 
 # ---------- 3. Das Gupta decomposition (cases 1990 -> 2023) ----------
